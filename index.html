@@ -5425,6 +5425,20 @@ body.keyboard-open #navBackdrop{
 .backup-password-panel input{margin:8px 0}
 #saveError{position:relative;z-index:25;margin:8px 16px;white-space:pre-wrap}
 
+/* Scroll rendering: use one shared frosted backdrop beneath the floating tab bar. */
+#nav{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  will-change:auto!important;
+}
+/* Avoid unnecessary permanent compositor layers while scrolling. */
+#app{will-change:auto!important;backface-visibility:visible!important}
+.hero-amount b,.hero-amount b::before{will-change:auto!important}
+.page-transition-cover:not(.cover-show):not(.cover-leave){
+  will-change:auto!important;
+  -webkit-transform:none!important;
+  transform:none!important;
+}
 </style>
 </head>
 <body class="app-starting">
