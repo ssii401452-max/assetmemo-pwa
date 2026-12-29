@@ -39,8 +39,15 @@ test('offline navigation uses its installed shell without serving another app do
   await env.dispatch('install');offline=true;
   assert.equal(await (await env.dispatch('fetch',{url:env.scope,method:'GET',mode:'navigate'})).text(),'installed-shell');
 });
-test('network HTML is never written over an older release offline cache',async()=>{
-  let newVersion=false;const env=setup(async request=>new Response(newVersion?'new-document':'installed-shell',{headers:{'content-type':String(request.url||request).endsWith('.js')?'application/javascript':'text/html'}}));
-  await env.dispatch('install');newVersion=true;assert.equal(await(await env.dispatch('fetch',{url:env.scope,method:'GET',mode:'navigate'})).text(),'new-document');
-  assert.equal(await [...env.stores.values()][0].get(env.scope+'index.html').text(),'installed-shell');
+test('warm navigation returns its installed shell without waiting for any network request',async()=>{
+  let calls=0;const env=setup(async request=>{calls++;return new Response('installed-shell',{headers:{'content-type':String(request.url||request).endsWith('.js')?'application/javascript':'text/html'}})});
+  await env.dispatch('install');const before=calls;
+  const response=await env.dispatch('fetch',{url:env.scope,method:'GET',mode:'navigate'});
+  assert.equal(await response.text(),'installed-shell');assert.equal(calls,before);
+});
+test('missing installed shell falls back to same-origin network without mutating its cache',async()=>{
+  let calls=0;const env=setup(async request=>{calls++;return new Response('network-shell',{headers:{'content-type':String(request.url||request).endsWith('.js')?'application/javascript':'text/html'}})});
+  await env.dispatch('install');const items=[...env.stores.values()][0];items.delete(env.scope+'index.html');const before=calls;
+  assert.equal(await(await env.dispatch('fetch',{url:env.scope,method:'GET',mode:'navigate'})).text(),'network-shell');
+  assert.equal(calls,before+1);assert.equal(items.has(env.scope+'index.html'),false);
 });

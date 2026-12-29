@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const shell=new Set(['index.html','index.html.html','security-v4.91.js','app-v4.91.1.js','register-sw-v4.91.js','service-worker.js','manifest.webmanifest','icon-192.png','icon-512.png']);
+const shell=new Set(['index.html','index.html.html','security-v4.91.js','app-v4.91.2.js','register-sw-v4.91.js','service-worker.js','manifest.webmanifest','icon-192.png','icon-512.png']);
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png'};
 const probeScript="try{eval('window.evalExecuted=1');window.probeEvalBlocked=false}catch(e){window.probeEvalBlocked=e instanceof EvalError}try{new Function('return 1')();window.probeFunctionBlocked=false}catch(e){window.probeFunctionBlocked=e instanceof EvalError}";
 const probeHash='sha384-'+require('node:crypto').createHash('sha384').update(probeScript).digest('base64');
@@ -129,7 +129,7 @@ async function confirm(page,ok=true){await page.locator('#appConfirm').waitFor({
     const c=await browser.newContext(),p=await c.newPage();await p.goto(base);await loaded(p);const raw=legacy({settings:{currentAge:24},transactions:[{id:'older1',date:'2026-10-27',type:'支出',kind:'変動費',amount:77}]});await p.evaluate(value=>localStorage.setItem('finance_scriptable_v4_4_vault',value),raw);await p.reload();await loaded(p);assert.equal((await state(p)).transactions.length,0);assert.equal(await p.evaluate(()=>localStorage.getItem('finance_scriptable_v4_4_vault')),raw);await p.locator('#saveError').filter({hasText:'旧版の記録'}).waitFor();await c.close();
   });
   await check('SRI rejects a modified external application script',async()=>{
-    const c=await browser.newContext();await c.route('**/app-v4.91.1.js',route=>route.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(path.join(root,'app-v4.91.1.js'),'utf8')+'\nwindow.sriInjected=1;'}));const p=await c.newPage();await p.goto(base);assert.equal(await p.evaluate(()=>window.sriInjected),undefined);assert.equal(await p.locator('#nav.hidden').count(),1);assert.equal(await state(p),null);await c.close();
+    const c=await browser.newContext();await c.route('**/app-v4.91.2.js',route=>route.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(path.join(root,'app-v4.91.2.js'),'utf8')+'\nwindow.sriInjected=1;'}));const p=await c.newPage();await p.goto(base);assert.equal(await p.evaluate(()=>window.sriInjected),undefined);assert.equal(await p.locator('#nav.hidden').count(),1);assert.equal(await state(p),null);await c.close();
   });
   await check('no runtime errors, no application lock and mobile layout fits',async()=>{
     assert.deepEqual(errors,[]);assert.equal(await page.locator('#lockscreen:not(.hidden)').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);await page.screenshot({path:path.join(root,'.work/mobile-settings.png'),fullPage:true});
