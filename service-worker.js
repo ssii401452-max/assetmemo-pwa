@@ -1,8 +1,8 @@
 'use strict';
 const SCOPE = self.registration.scope;
 const PREFIX = 'assetmemo-pwa:' + new URL(SCOPE).pathname + ':';
-const CACHE_NAME = PREFIX + 'v4.91.1';
-const SHELL = ['index.html', 'security-v4.91.js', 'app-v4.91.1.js', 'register-sw-v4.91.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].map(path => new URL(path, SCOPE).href);
+const CACHE_NAME = PREFIX + 'v4.91.2';
+const SHELL = ['index.html', 'security-v4.91.js', 'app-v4.91.2.js', 'register-sw-v4.91.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].map(path => new URL(path, SCOPE).href);
 const INDEX = new URL('index.html', SCOPE).href;
 const ALLOWED = new Set(SHELL);
 self.addEventListener('install', event => {
@@ -40,13 +40,15 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     if (isHome && request.mode === 'navigate') {
+      // An already installed release is ready immediately and internally consistent.
+      // register-sw checks for a newer worker after load; the next launch uses it.
+      const installed = await cache.match(INDEX);
+      if (installed) return installed;
       try {
         const response = await fetch(request, { cache: 'no-store' });
-        // Keep the preinstalled shell as the offline fallback until a complete
-        // new worker version is installed. Do not mix releases in this cache.
         if (response.ok && !response.redirected && /text\/html/i.test(response.headers.get('content-type') || '')) return response;
-      } catch (_) { /* use this version's installed shell */ }
-      return (await cache.match(INDEX)) || Response.error();
+      } catch (_) { /* launch can only fail if the shell is missing too */ }
+      return Response.error();
     }
     const cached = await cache.match(isHome ? INDEX : url.href);
     return cached || fetch(request);
