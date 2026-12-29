@@ -1,8 +1,8 @@
 'use strict';
 const SCOPE = self.registration.scope;
 const PREFIX = 'assetmemo-pwa:' + new URL(SCOPE).pathname + ':';
-const CACHE_NAME = PREFIX + 'v4.91';
-const SHELL = ['index.html', 'security-v4.91.js', 'app-v4.91.js', 'register-sw-v4.91.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].map(path => new URL(path, SCOPE).href);
+const CACHE_NAME = PREFIX + 'v4.91.1';
+const SHELL = ['index.html', 'security-v4.91.js', 'app-v4.91.1.js', 'register-sw-v4.91.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].map(path => new URL(path, SCOPE).href);
 const INDEX = new URL('index.html', SCOPE).href;
 const ALLOWED = new Set(SHELL);
 self.addEventListener('install', event => {
