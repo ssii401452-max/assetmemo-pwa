@@ -2,7 +2,7 @@
 <html lang="ja" class="app-starting">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-S7wwLp5pR8HFg6l26vVl72qxPH4ae622CQlOJD2a2/9JygRcRDhfufIYEtFXHFBD' 'sha384-fsEpirhNa0Uxk7ZqwC7oBEPVFCJ8oRt6f9XiC7JVX4H70Z7DaEUcjbGNiWCP6D9E' 'sha384-R5So3ZzIX33afYTPMrnss7OQsWBlEnTfjvg2cXg3R8gMxpn4N8uoecYSjkObD/48'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-S7wwLp5pR8HFg6l26vVl72qxPH4ae622CQlOJD2a2/9JygRcRDhfufIYEtFXHFBD' 'sha384-+U+bQtEZpxzFz3Ch3/M3FA2x/tdamIj6MgZy3iEur+yJPkKv7H2BPsxpTMo43CtB' 'sha384-R5So3ZzIX33afYTPMrnss7OQsWBlEnTfjvg2cXg3R8gMxpn4N8uoecYSjkObD/48'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-startup-image" href="./startup-iphone17-v494.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="./startup-ipad12-v494.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="./startup-ipad12-landscape-v494.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
-<title>資産メモ v4.91.4</title>
+<title>資産メモ v4.91.5</title>
 <style>
 /* Stable first paint: no header, decoration or loading flash. */
 html.app-starting:not(.startup-fading){background:#fff!important}
@@ -5425,6 +5425,10 @@ body.keyboard-open #navBackdrop{
 .backup-password-overlay{position:fixed;inset:0;z-index:80;background:rgba(16,24,32,.55);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 .backup-password-panel{width:100%;max-width:440px;margin:auto!important;max-height:90vh;overflow:auto}
 .backup-password-panel input{margin:8px 0}
+#backupImportDialog{position:fixed;inset:0;box-sizing:border-box;width:calc(100% - 32px);max-width:440px;max-height:80vh;max-height:80dvh;margin:auto!important;padding:20px!important;overflow:auto!important;overscroll-behavior:contain}
+#backupImportDialog::backdrop{background:rgba(16,24,32,.55)}
+#backupImportText{display:block;width:100%;font-size:16px!important;resize:vertical}
+#backupImportError:empty{margin:0}
 #saveError{position:relative;z-index:25;margin:8px 16px;white-space:pre-wrap}
 
 /* Scroll rendering: use one shared frosted backdrop beneath the floating tab bar. */
@@ -5451,7 +5455,7 @@ body.keyboard-open #navBackdrop{
 <div id="lockscreen" class="hidden" aria-hidden="true"><input id="pw" type="hidden"><input id="remember" type="checkbox" class="hidden"><p id="lockmsg" class="hidden"></p><div id="debug" class="debug hidden"></div></div>
 <header class="appbar">
   <div class="brandmark" id="brandmarkIcon" aria-hidden="true"></div>
-  <div class="headcopy"><h1 id="title">資産</h1><div class="small" id="subtitle">ahamo風フラットUI v4.91.4</div></div>
+  <div class="headcopy"><h1 id="title">資産</h1><div class="small" id="subtitle">ahamo風フラットUI v4.91.5</div></div>
 </header>
 <main id="app"></main>
 <nav id="nav" class="hidden">
@@ -5476,13 +5480,24 @@ body.keyboard-open #navBackdrop{
 </div>
 <div id="status" class="status"></div>
 <input id="fileInput" type="file" accept="application/json,.json" class="hidden">
+<dialog id="backupImportDialog" class="card" aria-labelledby="backupImportTitle">
+  <h2 id="backupImportTitle">バックアップ読込</h2>
+  <button type="button" class="secondary" data-click="chooseBackupFile()" autofocus>ファイルを選択</button>
+  <label for="backupImportText">バックアップJSON</label>
+  <textarea id="backupImportText" rows="4" placeholder="コピーしたJSONを貼り付け" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  <p id="backupImportError" class="dangerText" role="alert"></p>
+  <div class="btnrow">
+    <button type="button" data-click="importPastedBackup()">読み込む</button>
+    <button type="button" class="secondary" data-click="closeBackupImport()">キャンセル</button>
+  </div>
+</dialog>
 
 <div id="addFlowLayer" class="add-flow-layer" aria-hidden="true"><div class="add-flow-wash"></div><div class="add-flow-card"><div class="add-flow-check">✓</div><div id="addFlowTitle" class="add-flow-title">追加しました</div><div id="addFlowDetail" class="add-flow-detail"></div></div></div>
 
 
 
 <script src="./security-v4.91.js" integrity="sha384-S7wwLp5pR8HFg6l26vVl72qxPH4ae622CQlOJD2a2/9JygRcRDhfufIYEtFXHFBD" defer></script>
-<script src="./app-v4.91.4.js" integrity="sha384-fsEpirhNa0Uxk7ZqwC7oBEPVFCJ8oRt6f9XiC7JVX4H70Z7DaEUcjbGNiWCP6D9E" defer></script>
+<script src="./app-v4.91.5.js" integrity="sha384-+U+bQtEZpxzFz3Ch3/M3FA2x/tdamIj6MgZy3iEur+yJPkKv7H2BPsxpTMo43CtB" defer></script>
 <script src="./register-sw-v4.91.js" integrity="sha384-R5So3ZzIX33afYTPMrnss7OQsWBlEnTfjvg2cXg3R8gMxpn4N8uoecYSjkObD/48" defer></script>
 </body>
 </html>

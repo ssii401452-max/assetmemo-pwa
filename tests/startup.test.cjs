@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const source=fs.readFileSync(path.join(root,'app-v4.91.4.js'),'utf8');
+const source=fs.readFileSync(path.join(root,'app-v4.91.5.js'),'utf8');
 const functions=source.slice(source.indexOf('function finishStartup(){'),source.indexOf('function showRecovery(e){'));
 function setup({load,legacy=null,paused=false}={}){
   const log=[],frames=[],timers=[];let nextTimer=0;
@@ -69,9 +69,9 @@ test('script integrity and offline cache point to the new immutable app bundle',
   const crypto=require('node:crypto');
   const hash='sha384-'+crypto.createHash('sha384').update(source).digest('base64');
   assert.ok(html.includes("script-src '")&&html.includes(hash));
-  assert.ok(html.includes('src="./app-v4.91.4.js" integrity="'+hash+'"'));
+  assert.ok(html.includes('src="./app-v4.91.5.js" integrity="'+hash+'"'));
   const worker=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
-  assert.ok(worker.includes("PREFIX + 'v4.91.4'")&&worker.includes("'app-v4.91.4.js'"));
+  assert.ok(worker.includes("PREFIX + 'v4.91.5'")&&worker.includes("'app-v4.91.5.js'"));
 });
 
 test('iOS startup images match native screen dimensions and the solid first paint',()=>{

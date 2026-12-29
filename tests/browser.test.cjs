@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const shell=new Set(['index.html','index.html.html','security-v4.91.js','app-v4.91.4.js','register-sw-v4.91.js','service-worker.js','manifest.webmanifest','icon-192.png','icon-512.png','startup-iphone17-v494.png','startup-ipad12-v494.png','startup-ipad12-landscape-v494.png']);
+const shell=new Set(['index.html','index.html.html','security-v4.91.js','app-v4.91.5.js','register-sw-v4.91.js','service-worker.js','manifest.webmanifest','icon-192.png','icon-512.png','startup-iphone17-v494.png','startup-ipad12-v494.png','startup-ipad12-landscape-v494.png']);
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png'};
 const probeScript="try{eval('window.evalExecuted=1');window.probeEvalBlocked=false}catch(e){window.probeEvalBlocked=e instanceof EvalError}try{new Function('return 1')();window.probeFunctionBlocked=false}catch(e){window.probeFunctionBlocked=e instanceof EvalError}";
 const probeHash='sha384-'+require('node:crypto').createHash('sha384').update(probeScript).digest('base64');
@@ -29,7 +29,7 @@ async function addTransaction(page,memo='通常のメモ',amount='1200'){
   await dismissFlow(page);
 }
 function legacy(value){const salt='test-salt';let x=2166136261>>>0;const seed='assetmemo-local-v490|'+salt;for(let i=0;i<seed.length;i++){x^=seed.charCodeAt(i);x=Math.imul(x,16777619)}const bytes=new TextEncoder().encode(JSON.stringify(value));for(let i=0;i<bytes.length;i++){x^=x<<13;x^=x>>>17;x^=x<<5;bytes[i]^=(x>>>0)&255}return JSON.stringify({v:1,salt,data:Buffer.from(bytes).toString('base64')})}
-async function importFile(page,object){if(!await page.locator('[data-click="importBackup(false)"]').count())await navigate(page,'tools','#backupTitle');const waiting=page.waitForEvent('filechooser');await page.locator('[data-click="importBackup(false)"]').click();const chooser=await waiting;await chooser.setFiles({name:'test-backup.json',mimeType:'application/json',buffer:Buffer.from(typeof object==='string'?object:JSON.stringify(object))});}
+async function importFile(page,object){if(!await page.locator('[data-click="importBackup(false)"]').count())await navigate(page,'tools','#backupTitle');if(!await page.locator('#backupImportDialog').isVisible())await page.locator('[data-click="importBackup(false)"]').click();const waiting=page.waitForEvent('filechooser');await page.getByRole('button',{name:'ファイルを選択',exact:true}).click();const chooser=await waiting;await chooser.setFiles({name:'test-backup.json',mimeType:'application/json',buffer:Buffer.from(typeof object==='string'?object:JSON.stringify(object))});}
 async function confirm(page,ok=true){await page.locator('#appConfirm').waitFor({state:'visible'});await page.locator('button[data-click="resolveAppConfirm('+ok+')"]').click();}
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));base='http://127.0.0.1:'+server.address().port+'/assetmemo-pwa/';
@@ -93,11 +93,32 @@ async function confirm(page,ok=true){await page.locator('#appConfirm').waitFor({
     const download=page.waitForEvent('download');await page.locator('[data-click="downloadPreparedBackup()"]').click();await download;await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('ダウンロード'));assert.ok((await state(page)).settings.lastBackupAt);
   });
   await check('bad import is rejected before any live or durable state changes',async()=>{
-    const before=await state(page);const malicious=JSON.parse(JSON.stringify(before));malicious.settings.studentLoanPlanStart='" autofocus onfocus="window.injected=1';await importFile(page,malicious);await page.locator('#saveError').waitFor();assert.deepEqual(await state(page),before);
-    await importFile(page,'{"settings":{},"__proto__":{"polluted":true}}');await page.waitForFunction(()=>document.querySelector('#saveError').textContent.includes('項目名'));assert.deepEqual(await state(page),before);assert.equal(await page.evaluate(()=>({}).polluted),undefined);
+    const before=await state(page);const malicious=JSON.parse(JSON.stringify(before));malicious.settings.studentLoanPlanStart='" autofocus onfocus="window.injected=1';await importFile(page,malicious);await page.locator('#backupImportError').filter({hasText:/./}).waitFor();assert.deepEqual(await state(page),before);
+    await importFile(page,'{"settings":{},"__proto__":{"polluted":true}}');await page.waitForFunction(()=>document.querySelector('#backupImportError').textContent.includes('項目名'));assert.deepEqual(await state(page),before);assert.equal(await page.evaluate(()=>({}).polluted),undefined);await page.locator('#backupImportDialog').getByRole('button',{name:'キャンセル'}).click();
   });
   await check('exported backup decrypts on a fresh device and restore waits for confirmation',async()=>{
     const fresh=await browser.newContext(),p=await fresh.newPage();p.setDefaultTimeout(10000);await p.goto(base);await loaded(p);await importFile(p,backup);await p.locator('#backupPasswordDialog input').fill('browser-test-password-2026');await p.locator('#backupPasswordDialog button[type="submit"]').click();await p.locator('#appConfirm').waitFor({state:'visible'});assert.equal((await state(p)).transactions.length,0);await confirm(p);await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('復元しました'));assert.equal((await state(p)).transactions.length,3);assert.equal(await p.locator('#backupPasswordDialog').count(),0);await fresh.close();
+  });
+  await check('pasted backup JSON validates, decrypts and restores after confirmation',async()=>{
+    const fresh=await browser.newContext(),p=await fresh.newPage();
+    await p.goto(base);await loaded(p);await navigate(p,'tools','#backupTitle');
+    await p.getByRole('button',{name:'バックアップ読込',exact:true}).click();
+    const field=p.getByLabel('バックアップJSON',{exact:true});
+    await field.fill('{');
+    await p.getByRole('button',{name:'読み込む',exact:true}).click();
+    await p.getByRole('alert').filter({hasText:'JSONを読み込めません'}).waitFor();
+    assert.equal((await state(p)).transactions.length,0);
+    await field.fill(JSON.stringify(backup));
+    await p.getByRole('button',{name:'読み込む',exact:true}).click();
+    await p.locator('#backupPasswordDialog input').fill('browser-test-password-2026');
+    await p.locator('#backupPasswordDialog button[type="submit"]').click();
+    await p.locator('#appConfirm').waitFor({state:'visible'});
+    assert.equal((await state(p)).transactions.length,0);
+    await confirm(p);
+    await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('復元しました'));
+    assert.equal((await state(p)).transactions.length,3);
+    assert.equal(await field.inputValue(),'');
+    await fresh.close();
   });
   await check('wrong password and cancelled restore preserve existing data',async()=>{
     const before=await state(page);await importFile(page,backup);await page.locator('#backupPasswordDialog input').fill('definitely-wrong-password');await page.locator('#backupPasswordDialog button[type="submit"]').click();await page.locator('#backupPasswordDialog [role="alert"]').filter({hasText:'パスワード'}).waitFor();assert.deepEqual(await state(page),before);await page.locator('#backupPasswordDialog button[type="button"]').click();
@@ -134,7 +155,7 @@ async function confirm(page,ok=true){await page.locator('#appConfirm').waitFor({
     const c=await browser.newContext(),p=await c.newPage();await p.goto(base);await loaded(p);const raw=legacy({settings:{currentAge:24},transactions:[{id:'older1',date:'2026-10-27',type:'支出',kind:'変動費',amount:77}]});await p.evaluate(value=>localStorage.setItem('finance_scriptable_v4_4_vault',value),raw);await p.reload();await loaded(p);assert.equal((await state(p)).transactions.length,0);assert.equal(await p.evaluate(()=>localStorage.getItem('finance_scriptable_v4_4_vault')),raw);await p.locator('#saveError').filter({hasText:'旧版の記録'}).waitFor();await c.close();
   });
   await check('SRI rejects a modified external application script',async()=>{
-    const c=await browser.newContext();await c.route('**/app-v4.91.4.js',route=>route.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(path.join(root,'app-v4.91.4.js'),'utf8')+'\nwindow.sriInjected=1;'}));const p=await c.newPage();await p.goto(base);assert.equal(await p.evaluate(()=>window.sriInjected),undefined);assert.equal(await p.locator('#nav.hidden').count(),1);assert.equal(await state(p),null);await c.close();
+    const c=await browser.newContext();await c.route('**/app-v4.91.5.js',route=>route.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(path.join(root,'app-v4.91.5.js'),'utf8')+'\nwindow.sriInjected=1;'}));const p=await c.newPage();await p.goto(base);assert.equal(await p.evaluate(()=>window.sriInjected),undefined);assert.equal(await p.locator('#nav.hidden').count(),1);assert.equal(await state(p),null);await c.close();
   });
   await check('no runtime errors, no application lock and mobile layout fits',async()=>{
     assert.deepEqual(errors,[]);assert.equal(await page.locator('#lockscreen:not(.hidden)').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);await page.screenshot({path:path.join(root,'.work/mobile-settings.png'),fullPage:true});
