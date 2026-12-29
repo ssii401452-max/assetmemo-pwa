@@ -2,22 +2,22 @@
 <html lang="ja" class="app-starting">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-S7wwLp5pR8HFg6l26vVl72qxPH4ae622CQlOJD2a2/9JygRcRDhfufIYEtFXHFBD' 'sha384-8B7LNqCfzHE2InyPcnBNA+wtiHMoCcMJ4AmwDrfKX+2AVRev++IUW1IqT6CUYDaD' 'sha384-R5So3ZzIX33afYTPMrnss7OQsWBlEnTfjvg2cXg3R8gMxpn4N8uoecYSjkObD/48'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-S7wwLp5pR8HFg6l26vVl72qxPH4ae622CQlOJD2a2/9JygRcRDhfufIYEtFXHFBD' 'sha384-fsEpirhNa0Uxk7ZqwC7oBEPVFCJ8oRt6f9XiC7JVX4H70Z7DaEUcjbGNiWCP6D9E' 'sha384-R5So3ZzIX33afYTPMrnss7OQsWBlEnTfjvg2cXg3R8gMxpn4N8uoecYSjkObD/48'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#f5f5f6">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="資産メモ">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="apple-touch-startup-image" href="./startup-iphone17-v493.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
-<link rel="apple-touch-startup-image" href="./startup-ipad12-v493.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
-<link rel="apple-touch-startup-image" href="./startup-ipad12-landscape-v493.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
-<title>資産メモ v4.91.3</title>
+<link rel="apple-touch-startup-image" href="./startup-iphone17-v494.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="./startup-ipad12-v494.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="./startup-ipad12-landscape-v494.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+<title>資産メモ v4.91.4</title>
 <style>
 /* Stable first paint: no header, decoration or loading flash. */
-html.app-starting{background:#f5f5f6!important}
+html.app-starting:not(.startup-fading){background:#fff!important}
 body.app-starting:not(.startup-rendered) > :not(#startupScreen){visibility:hidden!important}
 body.app-starting:not(.startup-rendered)::before,body.app-starting:not(.startup-rendered)::after{visibility:hidden!important}
 body.app-starting > :not(#startupScreen),body.app-starting > :not(#startupScreen) *,
@@ -28,9 +28,11 @@ body.app-starting > :not(#startupScreen) *::before,body.app-starting > :not(#sta
 #startupScreen{
   position:fixed!important;inset:0!important;z-index:2147483647!important;
   display:flex!important;align-items:center;justify-content:center;flex-direction:column;
-  gap:12px;background:#f5f5f6!important;color:#747b86;text-align:center;padding:24px;
-  opacity:1!important;transition:none!important;isolation:isolate;
+  gap:12px;background:#fff!important;color:#747b86;text-align:center;padding:24px;
+  opacity:1!important;transition:opacity 240ms cubic-bezier(.2,.65,.3,1)!important;isolation:isolate;
 }
+body.startup-fading #startupScreen{opacity:0!important;pointer-events:none!important}
+@media (prefers-reduced-motion:reduce){#startupScreen{transition:none!important}}
 /* Only an exceptionally long wait offers recovery, never a normal launch. */
 #startupScreen .startup-wait,#startupScreen .startup-retry{
   visibility:hidden;animation:startupRescue 0s linear 10s forwards;
@@ -5449,7 +5451,7 @@ body.keyboard-open #navBackdrop{
 <div id="lockscreen" class="hidden" aria-hidden="true"><input id="pw" type="hidden"><input id="remember" type="checkbox" class="hidden"><p id="lockmsg" class="hidden"></p><div id="debug" class="debug hidden"></div></div>
 <header class="appbar">
   <div class="brandmark" id="brandmarkIcon" aria-hidden="true"></div>
-  <div class="headcopy"><h1 id="title">資産</h1><div class="small" id="subtitle">ahamo風フラットUI v4.91.3</div></div>
+  <div class="headcopy"><h1 id="title">資産</h1><div class="small" id="subtitle">ahamo風フラットUI v4.91.4</div></div>
 </header>
 <main id="app"></main>
 <nav id="nav" class="hidden">
@@ -5480,7 +5482,7 @@ body.keyboard-open #navBackdrop{
 
 
 <script src="./security-v4.91.js" integrity="sha384-S7wwLp5pR8HFg6l26vVl72qxPH4ae622CQlOJD2a2/9JygRcRDhfufIYEtFXHFBD" defer></script>
-<script src="./app-v4.91.2.js" integrity="sha384-8B7LNqCfzHE2InyPcnBNA+wtiHMoCcMJ4AmwDrfKX+2AVRev++IUW1IqT6CUYDaD" defer></script>
+<script src="./app-v4.91.4.js" integrity="sha384-fsEpirhNa0Uxk7ZqwC7oBEPVFCJ8oRt6f9XiC7JVX4H70Z7DaEUcjbGNiWCP6D9E" defer></script>
 <script src="./register-sw-v4.91.js" integrity="sha384-R5So3ZzIX33afYTPMrnss7OQsWBlEnTfjvg2cXg3R8gMxpn4N8uoecYSjkObD/48" defer></script>
 </body>
 </html>
