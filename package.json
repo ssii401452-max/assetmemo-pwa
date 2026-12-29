@@ -4,7 +4,7 @@
   "private": true,
   "description": "Local-only asset memo PWA. No runtime dependencies.",
   "scripts": {
-    "test": "node --test tests/security.test.cjs tests/service-worker.test.cjs",
+    "test": "node --test tests/security.test.cjs tests/service-worker.test.cjs tests/startup.test.cjs",
     "test:browser": "node tests/browser.test.cjs",
     "update:csp": "node scripts/update-csp.cjs"
   },

@@ -2,16 +2,16 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-S7wwLp5pR8HFg6l26vVl72qxPH4ae622CQlOJD2a2/9JygRcRDhfufIYEtFXHFBD' 'sha384-VsLfoRNgUBmiLvhHa1oeOqXYaEx8Nd7jGUvoj2IKxj8fPyoGxqIB1LPjB0qThSvL' 'sha384-R5So3ZzIX33afYTPMrnss7OQsWBlEnTfjvg2cXg3R8gMxpn4N8uoecYSjkObD/48'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-S7wwLp5pR8HFg6l26vVl72qxPH4ae622CQlOJD2a2/9JygRcRDhfufIYEtFXHFBD' 'sha384-L9OFHQUuFzPfGywep8Dzotj6XUYvQ9tNVWCX/QxKM3uLfJIvORvfnnGZ4r5a3qjS' 'sha384-R5So3ZzIX33afYTPMrnss7OQsWBlEnTfjvg2cXg3R8gMxpn4N8uoecYSjkObD/48'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#f7f8fb">
+<meta name="theme-color" content="#f5f5f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="資産メモ">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>資産メモ v4.91</title>
+<title>資産メモ v4.91.1</title>
 <style>
 
 :root{
@@ -5397,13 +5397,38 @@ body.keyboard-open #navBackdrop{
 .backup-password-panel{width:100%;max-width:440px;margin:auto!important;max-height:90vh;overflow:auto}
 .backup-password-panel input{margin:8px 0}
 #saveError{position:relative;z-index:25;margin:8px 16px;white-space:pre-wrap}
+
+/* v4.91.1: keep the unrendered application out of the first paint. */
+body.app-starting > :not(#startupScreen){visibility:hidden!important}
+body.app-starting::before,body.app-starting::after{visibility:hidden!important}
+#startupScreen{
+  position:fixed!important;inset:0!important;z-index:2147483647!important;
+  display:flex!important;align-items:center;justify-content:center;
+  flex-direction:column;gap:12px;background:var(--bg)!important;
+  color:var(--muted);text-align:center;padding:24px;opacity:1;
+  transition:opacity .14s ease-out;
+}
+#startupScreen.startup-leaving{opacity:0;pointer-events:none}
+#startupScreen .startup-wait,#startupScreen .startup-retry{
+  visibility:hidden;opacity:0;animation:startupReveal .15s ease-out 1s forwards;
+}
+#startupScreen .startup-retry{animation-delay:8s;color:var(--blue);font-size:14px}
+@keyframes startupReveal{to{visibility:visible;opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  #startupScreen{transition:none}
+  #startupScreen .startup-wait,#startupScreen .startup-retry{animation-duration:0s}
+}
 </style>
 </head>
-<body>
+<body class="app-starting">
+<div id="startupScreen">
+  <div class="startup-wait" role="status">読み込み中…</div>
+  <a class="startup-retry" href="./">再読み込み</a>
+</div>
 <div id="lockscreen" class="hidden" aria-hidden="true"><input id="pw" type="hidden"><input id="remember" type="checkbox" class="hidden"><p id="lockmsg" class="hidden"></p><div id="debug" class="debug hidden"></div></div>
 <header class="appbar">
   <div class="brandmark" id="brandmarkIcon" aria-hidden="true"></div>
-  <div class="headcopy"><h1 id="title">資産</h1><div class="small" id="subtitle">ahamo風フラットUI v4.91</div></div>
+  <div class="headcopy"><h1 id="title">資産</h1><div class="small" id="subtitle">ahamo風フラットUI v4.91.1</div></div>
 </header>
 <main id="app"></main>
 <nav id="nav" class="hidden">
@@ -5434,7 +5459,7 @@ body.keyboard-open #navBackdrop{
 
 
 <script src="./security-v4.91.js" integrity="sha384-S7wwLp5pR8HFg6l26vVl72qxPH4ae622CQlOJD2a2/9JygRcRDhfufIYEtFXHFBD" defer></script>
-<script src="./app-v4.91.js" integrity="sha384-VsLfoRNgUBmiLvhHa1oeOqXYaEx8Nd7jGUvoj2IKxj8fPyoGxqIB1LPjB0qThSvL" defer></script>
+<script src="./app-v4.91.1.js" integrity="sha384-L9OFHQUuFzPfGywep8Dzotj6XUYvQ9tNVWCX/QxKM3uLfJIvORvfnnGZ4r5a3qjS" defer></script>
 <script src="./register-sw-v4.91.js" integrity="sha384-R5So3ZzIX33afYTPMrnss7OQsWBlEnTfjvg2cXg3R8gMxpn4N8uoecYSjkObD/48" defer></script>
 </body>
 </html>
