@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const shell=new Set(['index.html','index.html.html','security-v4.91.js','app-v4.91.5.js','register-sw-v4.91.js','service-worker.js','manifest.webmanifest','icon-192.png','icon-512.png','startup-iphone17-v494.png','startup-ipad12-v494.png','startup-ipad12-landscape-v494.png']);
+const shell=new Set(['index.html','index.html.html','security-v4.91.js','app-v4.91.6.js','register-sw-v4.91.js','service-worker.js','manifest.webmanifest','icon-192.png','icon-512.png','startup-iphone17-v494.png','startup-ipad12-v494.png','startup-ipad12-landscape-v494.png']);
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png'};
 const probeScript="try{eval('window.evalExecuted=1');window.probeEvalBlocked=false}catch(e){window.probeEvalBlocked=e instanceof EvalError}try{new Function('return 1')();window.probeFunctionBlocked=false}catch(e){window.probeFunctionBlocked=e instanceof EvalError}";
 const probeHash='sha384-'+require('node:crypto').createHash('sha384').update(probeScript).digest('base64');
@@ -80,9 +80,8 @@ async function confirm(page,ok=true){await page.locator('#appConfirm').waitFor({
     await page.locator('[data-click="showFixedTab()"]').click();await page.locator('#fix_name').waitFor();await page.locator('#fix_name').fill('試験用通信費');await page.locator('#fix_amount').fill('2000');await page.locator('[data-click="addFixedCost()"]').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('固定費を追加'));await dismissFlow(page);
     const saved=await state(page);for(const key of ['salary','nisa','otherInvest','specials','fixedCosts'])assert.equal(saved[key].length,1);
   });
-  await check('CSV quoted fields work and a later bad row causes no partial import',async()=>{
-    await navigate(page,'tools','#csv_text');await page.locator('#csv_text').fill('日付,種類,金額,カテゴリ,区分,メモ\n2026-10-27,支出,"1,234",食費,変動費,"引用,あり"');await page.locator('[data-click="importCsvText()"]').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('1件取り込み'));let saved=await state(page);assert.equal(saved.transactions.at(-1).memo,'引用,あり');assert.equal(saved.transactions.at(-1).amount,1234);
-    const before=saved.transactions.length;await page.locator('#csv_text').fill('2026-10-27,支出,100,食費,変動費,正常\n2026-99-99,支出,100,食費,変動費,不正');await page.locator('[data-click="importCsvText()"]').click();await page.locator('#saveError').waitFor();assert.equal((await state(page)).transactions.length,before);
+  await check('CSV import is removed and existing records remain unchanged',async()=>{
+    const before=await state(page);await navigate(page,'tools','#backupTitle');assert.equal(await page.locator('#csv_text,#csv_target,[data-click="importCsvText()"]').count(),0);assert.equal(await page.getByText('CSV簡易取込',{exact:true}).count(),0);assert.deepEqual(await state(page),before);
   });
   await check('backup generation asks only at export and cancellation writes no timestamp',async()=>{
     const before=(await state(page)).settings.lastBackupAt;await page.locator('[data-click="exportBackup()"]').click();await page.locator('#backupPasswordDialog').waitFor();await page.getByRole('button',{name:'キャンセル',exact:true}).last().click();assert.equal((await state(page)).settings.lastBackupAt,before);
@@ -97,7 +96,7 @@ async function confirm(page,ok=true){await page.locator('#appConfirm').waitFor({
     await importFile(page,'{"settings":{},"__proto__":{"polluted":true}}');await page.waitForFunction(()=>document.querySelector('#backupImportError').textContent.includes('項目名'));assert.deepEqual(await state(page),before);assert.equal(await page.evaluate(()=>({}).polluted),undefined);await page.locator('#backupImportDialog').getByRole('button',{name:'キャンセル'}).click();
   });
   await check('exported backup decrypts on a fresh device and restore waits for confirmation',async()=>{
-    const fresh=await browser.newContext(),p=await fresh.newPage();p.setDefaultTimeout(10000);await p.goto(base);await loaded(p);await importFile(p,backup);await p.locator('#backupPasswordDialog input').fill('browser-test-password-2026');await p.locator('#backupPasswordDialog button[type="submit"]').click();await p.locator('#appConfirm').waitFor({state:'visible'});assert.equal((await state(p)).transactions.length,0);await confirm(p);await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('復元しました'));assert.equal((await state(p)).transactions.length,3);assert.equal(await p.locator('#backupPasswordDialog').count(),0);await fresh.close();
+    const fresh=await browser.newContext(),p=await fresh.newPage();p.setDefaultTimeout(10000);await p.goto(base);await loaded(p);await importFile(p,backup);await p.locator('#backupPasswordDialog input').fill('browser-test-password-2026');await p.locator('#backupPasswordDialog button[type="submit"]').click();await p.locator('#appConfirm').waitFor({state:'visible'});assert.equal((await state(p)).transactions.length,0);await confirm(p);await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('復元しました'));assert.equal((await state(p)).transactions.length,2);assert.equal(await p.locator('#backupPasswordDialog').count(),0);await fresh.close();
   });
   await check('pasted backup JSON validates, decrypts and restores after confirmation',async()=>{
     const fresh=await browser.newContext(),p=await fresh.newPage();
@@ -116,7 +115,7 @@ async function confirm(page,ok=true){await page.locator('#appConfirm').waitFor({
     assert.equal((await state(p)).transactions.length,0);
     await confirm(p);
     await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('復元しました'));
-    assert.equal((await state(p)).transactions.length,3);
+    assert.equal((await state(p)).transactions.length,2);
     assert.equal(await field.inputValue(),'');
     await fresh.close();
   });
@@ -155,7 +154,7 @@ async function confirm(page,ok=true){await page.locator('#appConfirm').waitFor({
     const c=await browser.newContext(),p=await c.newPage();await p.goto(base);await loaded(p);const raw=legacy({settings:{currentAge:24},transactions:[{id:'older1',date:'2026-10-27',type:'支出',kind:'変動費',amount:77}]});await p.evaluate(value=>localStorage.setItem('finance_scriptable_v4_4_vault',value),raw);await p.reload();await loaded(p);assert.equal((await state(p)).transactions.length,0);assert.equal(await p.evaluate(()=>localStorage.getItem('finance_scriptable_v4_4_vault')),raw);await p.locator('#saveError').filter({hasText:'旧版の記録'}).waitFor();await c.close();
   });
   await check('SRI rejects a modified external application script',async()=>{
-    const c=await browser.newContext();await c.route('**/app-v4.91.5.js',route=>route.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(path.join(root,'app-v4.91.5.js'),'utf8')+'\nwindow.sriInjected=1;'}));const p=await c.newPage();await p.goto(base);assert.equal(await p.evaluate(()=>window.sriInjected),undefined);assert.equal(await p.locator('#nav.hidden').count(),1);assert.equal(await state(p),null);await c.close();
+    const c=await browser.newContext();await c.route('**/app-v4.91.6.js',route=>route.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(path.join(root,'app-v4.91.6.js'),'utf8')+'\nwindow.sriInjected=1;'}));const p=await c.newPage();await p.goto(base);assert.equal(await p.evaluate(()=>window.sriInjected),undefined);assert.equal(await p.locator('#nav.hidden').count(),1);assert.equal(await state(p),null);await c.close();
   });
   await check('no runtime errors, no application lock and mobile layout fits',async()=>{
     assert.deepEqual(errors,[]);assert.equal(await page.locator('#lockscreen:not(.hidden)').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);await page.screenshot({path:path.join(root,'.work/mobile-settings.png'),fullPage:true});
