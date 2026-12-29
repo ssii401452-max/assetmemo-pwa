@@ -14,7 +14,7 @@ function setup(network = async request => new Response('ok',{headers:{'content-t
   return {stores,caches,dispatch,scope,active:()=>activated,claimed:()=>claimed};
 }
 test('installs and activates only after complete script shell is downloaded',async()=>{
-  const env=setup();await env.dispatch('install');assert.equal(env.active(),true);assert.equal(env.stores.size,1);assert.equal([...env.stores.values()][0].size,7);
+  const env=setup();await env.dispatch('install');assert.equal(env.active(),true);assert.equal(env.stores.size,1);assert.equal([...env.stores.values()][0].size,10);
 });
 test('fails closed on a missing or HTML-disguised script',async()=>{
   const env=setup(async request=>new Response('login',{headers:{'content-type':'text/html'}}));

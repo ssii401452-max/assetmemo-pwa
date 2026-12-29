@@ -67,5 +67,22 @@ test('script integrity and offline cache point to the new immutable app bundle',
   assert.ok(html.includes("script-src '")&&html.includes(hash));
   assert.ok(html.includes('src="./app-v4.91.2.js" integrity="'+hash+'"'));
   const worker=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
-  assert.ok(worker.includes("PREFIX + 'v4.91.2'")&&worker.includes("'app-v4.91.2.js'"));
+  assert.ok(worker.includes("PREFIX + 'v4.91.3'")&&worker.includes("'app-v4.91.2.js'"));
+});
+
+test('iOS startup images match native screen dimensions and the solid first paint',()=>{
+  const worker=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
+  for(const [name,w,h,cw,ch,dpr,orientation] of [
+    ['startup-iphone17-v493.png',1206,2622,402,874,3,'portrait'],
+    ['startup-ipad12-v493.png',2048,2732,1024,1366,2,'portrait'],
+    ['startup-ipad12-landscape-v493.png',2732,2048,1024,1366,2,'landscape']
+  ]){
+    assert.ok(html.includes(`rel="apple-touch-startup-image" href="./${name}" media="(device-width: ${cw}px) and (device-height: ${ch}px) and (-webkit-device-pixel-ratio: ${dpr}) and (orientation: ${orientation})"`));
+    assert.ok(worker.includes("'"+name+"'"));
+    const png=fs.readFileSync(path.join(root,name));
+    assert.equal(png.readUInt32BE(16),w);assert.equal(png.readUInt32BE(20),h);
+    const data=require('node:zlib').inflateSync(png.subarray(41,png.length-16));
+    assert.equal(data.length,(w*3+1)*h);
+    for(let y=0;y<h;y++){const offset=y*(w*3+1);assert.equal(data[offset],0);for(let x=offset+1;x<offset+1+w*3;x+=3){if (data[x]!==245||data[x+1]!==245||data[x+2]!==246) assert.fail('splash must be solid #f5f5f6');}}
+  }
 });
